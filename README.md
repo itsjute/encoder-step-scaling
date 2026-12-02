@@ -1,33 +1,28 @@
 # encoder-step-scaling
 
-Geschwindigkeitsabhängige Schrittweite für Drehgeber in LVGL-UIs, wie beim Mausrad: Langsam gedreht bewegt eine Rastung den Wert um einen Rasterpunkt, schnell oder anhaltend gedreht um bis zu zehn. Der Wert bleibt immer auf dem Raster, das der Aufrufer vorgibt.
+Speed-dependent step size for rotary encoders in LVGL UIs, like a mouse wheel: turned slowly, one detent moves the value by one grid point; turned fast or for a sustained spin, by up to ten. The value always stays on the grid the caller specifies.
 
-**[Live-Demo mit dem Mausrad ausprobieren](https://itsjute.github.io/encoder-step-scaling/)**
+![Step size per detent: tier from dt, floor from streak, gain is the maximum, gain gives grid points](docs/step-scaling.svg)
 
-GitHub führt in einem README kein JavaScript aus, deshalb liegt die Demo als eigene Seite unter [`docs/index.html`](docs/index.html). Lokal reicht es, die Datei im Browser zu öffnen. Die Demo ist eine Eins-zu-eins-Portierung des C-Codes mit denselben Konstanten. Eine Raste des Mausrads (100 px `deltaY`) zählt als eine Rastung.
+## Files
 
-![Schrittweite einer Rastung: tier aus dt, floor aus streak, Gain ist das Maximum, Gain ergibt Rasterpunkte](docs/step-scaling.svg)
-
-## Dateien
-
-| Datei | Inhalt |
+| File | Contents |
 | --- | --- |
-| `App/Inc/app_encoder_accel.h` | Schnittstelle |
-| `App/Src/app_encoder_accel.c` | Implementierung |
-| `docs/index.html` | Interaktive Demo |
-| `docs/step-scaling.svg` | Grafik oben |
+| `App/Inc/app_encoder_accel.h` | Interface |
+| `App/Src/app_encoder_accel.c` | Implementation |
+| `docs/step-scaling.svg` | Figure above |
 
-## Voraussetzungen
+## Requirements
 
-- LVGL 9 (entwickelt mit 9.5.0), mit `LV_USE_ARC` und `LV_USE_SLIDER` aktiviert.
-- `lv_tick_get()` zählt Millisekunden.
-- Alle Funktionen laufen im LVGL-Thread.
-- Ein Drehgeber pro System: Der Messzustand ist eine einzige modulweite Variable.
+- LVGL 9 (developed against 9.5.0), with `LV_USE_ARC` and `LV_USE_SLIDER` enabled.
+- `lv_tick_get()` counts milliseconds.
+- All functions run on the LVGL thread.
+- One encoder per system: the measurement state is a single module-wide variable.
 
-## Einbau
+## Integration
 
-1. Beide Dateien ins Projekt übernehmen.
-2. Im LVGL-Read-Callback des Encoders **bei jedem Aufruf** `app_encoder_accel_observe()` aufrufen, bevor LVGL die Rastungen verarbeitet. Die Rastungszahl wird unverändert an LVGL weitergegeben.
+1. Add both files to the project.
+2. In the encoder's LVGL read callback, call `app_encoder_accel_observe()` **on every call**, before LVGL processes the detents. Pass the detent count on to LVGL unchanged.
 
    ```c
    static void encoder_read(lv_indev_t *indev, lv_indev_data_t *data)
@@ -41,35 +36,35 @@ GitHub führt in einem README kein JavaScript aus, deshalb liegt die Demo als ei
    }
    ```
 
-   `adjusting` ist wahr, wenn die Rastungen einen Wert verändern, und falsch, wenn sie nur den Fokus bewegen. Bei `false` wird der Zustand zurückgesetzt, damit schnelles Drehen in der Navigation keinen Eintrag überspringt.
+   `adjusting` is true when the detents change a value and false when they only move the focus. With `false` the state is reset, so spinning fast through navigation never skips an entry.
 
-3. Den Wert entweder über ein Widget oder direkt verändern:
+3. Change the value either through a widget or directly:
 
-   - **`lv_slider` oder `lv_arc` (auch Unterklassen):** einmal nach dem Setzen des Bereichs `app_encoder_accel_attach(obj, base)` aufrufen. Das Widget muss im Edit-Modus einer LVGL-Gruppe pro Rastung ein `LV_EVENT_KEY` mit `LV_KEY_RIGHT`/`LV_KEY_UP` oder `LV_KEY_LEFT`/`LV_KEY_DOWN` erhalten. Touch- und Zeiger-Bedienung bleiben unverändert.
+   - **`lv_slider` or `lv_arc` (including subclasses):** call `app_encoder_accel_attach(obj, base)` once, after setting the range. In the edit mode of an LVGL group, the widget must receive one `LV_EVENT_KEY` per detent, with `LV_KEY_RIGHT`/`LV_KEY_UP` or `LV_KEY_LEFT`/`LV_KEY_DOWN`. Touch and pointer input stay unchanged.
 
      ```c
      lv_slider_set_range(slider, 0, 100);
      app_encoder_accel_attach(slider, 1);
      ```
 
-   - **Eigene Wertverwaltung:** pro Batch von Rastungen `value = app_encoder_accel_apply(value, min, max, base, detents);` aufrufen, nachdem `observe()` für denselben Batch gelaufen ist.
+   - **Own value handling:** for each batch of detents, call `value = app_encoder_accel_apply(value, min, max, base, detents);` after `observe()` has run for the same batch.
 
-`base` ist der Rasterabstand in den Einheiten des Werts, zum Beispiel `1` für Prozent oder `10` für einen Sollwert, der in Zehnern spezifiziert ist.
+`base` is the grid spacing in the value's units, for example `1` for a percentage or `10` for a setpoint specified in tens.
 
-## Algorithmus
+## Algorithm
 
-### Zustand
+### State
 
-| Feld | Startwert | Bedeutung |
+| Field | Initial | Meaning |
 | --- | ---: | --- |
-| `last_tick` | 0 | Zeit der letzten Rastung in ms. `0` bedeutet: keine vorherige Rastung. |
-| `last_dir` | 0 | Richtung der letzten Rastung, `+1` oder `-1`. |
-| `streak` | 0 | Anzahl aufeinanderfolgender Rastungen in derselben Richtung, maximal 255. |
-| `gain` | 1 | Gain der letzten Rastung: 1, 2, 4 oder 8. |
+| `last_tick` | 0 | Time of the last detent in ms. `0` means: no previous detent. |
+| `last_dir` | 0 | Direction of the last detent, `+1` or `-1`. |
+| `streak` | 0 | Number of consecutive detents in the same direction, at most 255. |
+| `gain` | 1 | Gain of the last detent: 1, 2, 4 or 8. |
 
-### Konstanten
+### Constants
 
-| Name | Wert |
+| Name | Value |
 | --- | ---: |
 | `ACCEL_IDLE_MS` | 180 ms |
 | `ACCEL_DT_X2_MS` | 110 ms |
@@ -79,56 +74,56 @@ GitHub führt in einem README kein JavaScript aus, deshalb liegt die Demo als ei
 | `ACCEL_STREAK_X4` | 10 |
 | `ACCEL_STREAK_X8` | 18 |
 
-`tier(dt)`: `dt < 35` ergibt 8, `dt < 65` ergibt 4, `dt < 110` ergibt 2, sonst 1.
+`tier(dt)`: `dt < 35` gives 8, `dt < 65` gives 4, `dt < 110` gives 2, otherwise 1.
 
-`floor(streak)`: `streak ≥ 18` ergibt 8, `streak ≥ 10` ergibt 4, `streak ≥ 4` ergibt 2, sonst 1.
+`floor(streak)`: `streak ≥ 18` gives 8, `streak ≥ 10` gives 4, `streak ≥ 4` gives 2, otherwise 1.
 
-`multiplier(gain)`: Gain 1 ergibt 1, Gain 2 ergibt 2, Gain 4 ergibt 5, Gain 8 ergibt 10 Rasterpunkte pro Rastung.
+`multiplier(gain)`: gain 1 gives 1, gain 2 gives 2, gain 4 gives 5, gain 8 gives 10 grid points per detent.
 
 ### `app_encoder_accel_observe(raw_diff, adjusting)`
 
-1. `adjusting` ist falsch: Zustand auf die Startwerte setzen, fertig.
-2. `raw_diff` ist 0: fertig, Zustand unverändert.
-3. `dir = Vorzeichen(raw_diff)`, `now = lv_tick_get()`.
-4. Für jede der `|raw_diff|` Rastungen, mit Index `i` ab 0:
-   - `dt` ist 181, wenn `last_tick` gleich 0 ist. Sonst ist `dt` bei `i = 0` die seit `last_tick` vergangene Zeit und bei `i ≥ 1` gleich 17 (`35 / 2`, ganzzahlig).
-   - `streak` wird 1, wenn `dir ≠ last_dir` oder `last_tick = 0` oder `dt > 180`. Sonst wird `streak` um 1 erhöht, höchstens bis 255.
+1. `adjusting` is false: reset the state to its initial values, done.
+2. `raw_diff` is 0: done, state unchanged.
+3. `dir = sign(raw_diff)`, `now = lv_tick_get()`.
+4. For each of the `|raw_diff|` detents, with index `i` from 0:
+   - `dt` is 181 if `last_tick` is 0. Otherwise `dt` is the time elapsed since `last_tick` for `i = 0`, and 17 (`35 / 2`, integer) for `i ≥ 1`.
+   - `streak` becomes 1 if `dir ≠ last_dir` or `last_tick = 0` or `dt > 180`. Otherwise `streak` increases by 1, up to 255.
    - `last_dir = dir`, `last_tick = now`.
    - `gain = max(tier(dt), floor(streak))`.
 
-`dt = 180` setzt nicht zurück, ab `dt = 181` schon.
+`dt = 180` does not reset; `dt = 181` does.
 
-### Wirksamer Gain
+### Effective gain
 
-Ist `last_tick` gleich 0 oder sind seit `last_tick` mehr als 180 ms vergangen, gilt Gain 1. Sonst gilt der gespeicherte `gain`.
+If `last_tick` is 0 or more than 180 ms have passed since `last_tick`, the gain is 1. Otherwise the stored `gain` applies.
 
 ### `app_encoder_accel_apply(value, min, max, base, detents)`
 
-1. `detents = 0` oder `max ≤ min`: `value` unverändert zurückgeben, ohne Begrenzung.
-2. `grid = base`, wenn `base > 1`, sonst `grid = 1`.
-3. `steps = detents × multiplier(wirksamer Gain)`.
+1. `detents = 0` or `max ≤ min`: return `value` unchanged, without clamping.
+2. `grid = base` if `base > 1`, otherwise `grid = 1`.
+3. `steps = detents × multiplier(effective gain)`.
 4. `offset = clamp(value, min, max) − min`.
-5. `cell = floor(offset / grid)`, wenn `steps > 0`. Sonst `cell = ceil(offset / grid)`.
-6. `target = min + (cell + steps) × grid`, gerechnet in 64 Bit.
-7. Ergebnis: `min`, wenn `target ≤ min`. `max`, wenn `target ≥ max`. Sonst `target`.
+5. `cell = floor(offset / grid)` if `steps > 0`, otherwise `cell = ceil(offset / grid)`.
+6. `target = min + (cell + steps) × grid`, computed in 64 bits.
+7. Result: `min` if `target ≤ min`, `max` if `target ≥ max`, otherwise `target`.
 
-Die Rasterpunkte sind `min + k × grid`. Ein Wert, der nicht auf dem Raster liegt, landet mit dem ersten Schritt auf dem nächsten Rasterpunkt in Drehrichtung. `min` und `max` sind immer erreichbar, auch wenn sie selbst nicht auf dem Raster liegen.
+The grid points are `min + k × grid`. A value that is not on the grid lands on the next grid point in the direction of rotation with its first step. `min` and `max` are always reachable, even if they are not on the grid themselves.
 
 ### `app_encoder_accel_attach(obj, base)`
 
-Registriert einen `LV_EVENT_KEY`-Callback mit `base` als User-Data. `obj = NULL` wird ignoriert. Der Callback:
+Registers an `LV_EVENT_KEY` callback with `base` as user data. `obj = NULL` is ignored. The callback:
 
-1. Bestimmt `dir`: `+1` bei `LV_KEY_RIGHT` oder `LV_KEY_UP`, `-1` bei `LV_KEY_LEFT` oder `LV_KEY_DOWN`. Andere Tasten: fertig.
-2. Liest `min`, `max` und `value` aus dem `lv_arc` oder `lv_slider`. Andere Widgets: fertig.
-3. Der Callback läuft nach dem Klassen-Handler des Widgets. Der hat den Wert schon um `dir` verschoben und `LV_EVENT_VALUE_CHANGED` gesendet. Darum wird von `value − dir` aus gerechnet: `target = apply(value − dir, min, max, base, dir)`.
-4. `target = value`: fertig.
-5. Sonst `target` setzen (Slider ohne Animation) und `LV_EVENT_VALUE_CHANGED` senden.
+1. Determines `dir`: `+1` for `LV_KEY_RIGHT` or `LV_KEY_UP`, `-1` for `LV_KEY_LEFT` or `LV_KEY_DOWN`. Other keys: done.
+2. Reads `min`, `max` and `value` from the `lv_arc` or `lv_slider`. Other widgets: done.
+3. The callback runs after the widget's class handler, which has already moved the value by `dir` and sent `LV_EVENT_VALUE_CHANGED`. The step is therefore computed from `value − dir`: `target = apply(value − dir, min, max, base, dir)`.
+4. `target = value`: done.
+5. Otherwise set `target` (slider without animation) and send `LV_EVENT_VALUE_CHANGED`.
 
-Pro Rastung erhält ein angehängtes Widget also zwei `LV_EVENT_VALUE_CHANGED`: einen vom Widget mit dem um 1 verschobenen Wert und einen mit dem Endwert. Der zweite entfällt, wenn der Endwert dem Wert nach dem Klassen-Handler entspricht.
+An attached widget therefore receives two `LV_EVENT_VALUE_CHANGED` per detent: one from the widget with the value moved by 1, and one with the final value. The second is omitted when the final value equals the value after the class handler.
 
-## Beispiel
+## Example
 
-Sollwert 0 bis 5000, `base = 10`, aktueller Wert 2000. Die vorige Rastung in derselben Richtung lag 50 ms zurück, es ist die fünfte Rastung in Folge.
+Setpoint 0 to 5000, `base = 10`, current value 2000. The previous detent in the same direction was 50 ms ago, and this is the fifth detent in a row.
 
 - `tier(50) = 4`, `floor(5) = 2`, `gain = 4`, `multiplier(4) = 5`.
 - `steps = 1 × 5 = 5`, `offset = 2000`, `cell = 200`.

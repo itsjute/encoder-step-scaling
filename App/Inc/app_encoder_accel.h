@@ -59,10 +59,11 @@ void app_encoder_accel_observe(int16_t raw_diff, bool adjusting);
  * @brief  Where @p value lands after @p detents, on a grid of @p base.
  *
  * One detent moves one grid point turned slowly and ten flat out, via the tiers
- * 1, 2, 5 and 10. Because every step is a whole number of grid points, and a
- * value that is not on the grid is pulled onto it by its first step, the result
- * is always a multiple of @p base — which is the point: the readout only ever
- * shows values the device can be asked for.
+ * 1, 2, 5 and 10. The grid points are @p min + k * @p base. Because every step is
+ * a whole number of grid points, and a value that is not on the grid is pulled
+ * onto it by its first step, the result always lies on that grid, and so is a
+ * multiple of @p base whenever @p min is one. That is the point: the readout
+ * only ever shows values the device can be asked for.
  *
  * Callers that drive a value without an LVGL edit gesture to hook need this
  * directly; widgets handed to app_encoder_accel_attach() get it applied for them.
@@ -71,8 +72,9 @@ void app_encoder_accel_observe(int16_t raw_diff, bool adjusting);
  *                  into it first.
  * @param  min      Lowest permitted value.
  * @param  max      Highest permitted value. Not above @p min means no movement.
- * @param  base     Grid spacing. Below 1 is treated as 1, so a device that has
- *                  no resolution of its own still moves in whole units.
+ * @param  base     Grid spacing, counted from @p min. Below 1 is treated as 1,
+ *                  so a device that has no resolution of its own still moves
+ *                  in whole units.
  * @param  detents  Detents to apply; sign is direction, zero means no movement.
  * @return The new value, clamped to @p min .. @p max. Note that clamping wins
  *         over the grid, so a limit that is not itself a multiple of @p base is

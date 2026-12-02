@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" role="img" aria-labelledby="t d">
-  <title id="t">Schrittweite einer Rastung</title>
-  <desc id="d">Bei dt 50 ms ist tier 4, bei streak 5 ist floor 2. Gain ist das Maximum 4, das sind 5 Rasterpunkte pro Rastung.</desc>
+  <title id="t">Step size per detent</title>
+  <desc id="d">At dt 50 ms tier is 4, at streak 5 floor is 2. Gain is the maximum, 4, which is 5 grid points per detent.</desc>
   <rect width="760" height="400" rx="12" fill="#ffffff"/>
 
-  <text x="20" y="34" font-size="16" font-weight="600" fill="#1f2328">Schrittweite einer Rastung</text>
-  <text x="20" y="54" fill="#57606a">Beispiel: dt = 50 ms, streak = 5</text>
+  <text x="20" y="34" font-size="16" font-weight="600" fill="#1f2328">Step size per detent</text>
+  <text x="20" y="54" fill="#57606a">Example: dt = 50 ms, streak = 5</text>
 
-  <text x="20" y="108" font-weight="600" fill="#1f2328">Abstand dt</text>
-  <text x="20" y="126" fill="#57606a">ergibt tier(dt)</text>
+  <text x="20" y="108" font-weight="600" fill="#1f2328">Interval dt</text>
+  <text x="20" y="126" fill="#57606a">gives tier(dt)</text>
   <rect x="190" y="96" width="96" height="34" fill="#eef0f3"/>
   <rect x="286" y="96" width="83" height="34" fill="#fde3c8"/>
   <rect x="369" y="96" width="124" height="34" fill="#eef0f3"/>
@@ -32,7 +32,7 @@
   <line x1="328" y1="90" x2="328" y2="96" stroke="#1f2328" stroke-width="1.5"/>
 
   <text x="20" y="200" font-weight="600" fill="#1f2328">streak</text>
-  <text x="20" y="218" fill="#57606a">ergibt floor(streak)</text>
+  <text x="20" y="218" fill="#57606a">gives floor(streak)</text>
   <rect x="190" y="188" width="75" height="34" fill="#eef0f3"/>
   <rect x="265" y="188" width="150" height="34" fill="#d6e3fa"/>
   <rect x="415" y="188" width="200" height="34" fill="#eef0f3"/>
@@ -54,23 +54,23 @@
 
   <text x="20" y="296" font-weight="600" fill="#1f2328">Gain</text>
   <text x="20" y="314" fill="#57606a">max(tier, floor)</text>
-  <text x="20" y="332" fill="#57606a">ergibt Rasterpunkte</text>
+  <text x="20" y="332" fill="#57606a">gives grid points</text>
 
   <rect x="190" y="278" width="120" height="58" rx="8" fill="#eef0f3" stroke="#1f2328"/>
   <text x="250" y="301" text-anchor="middle" fill="#57606a">Gain 1</text>
-  <text x="250" y="323" text-anchor="middle" fill="#1f2328">1 Punkt</text>
+  <text x="250" y="323" text-anchor="middle" fill="#1f2328">1 point</text>
 
   <rect x="333" y="278" width="120" height="58" rx="8" fill="#eef0f3" stroke="#1f2328"/>
   <text x="393" y="301" text-anchor="middle" fill="#57606a">Gain 2</text>
-  <text x="393" y="323" text-anchor="middle" fill="#1f2328">2 Punkte</text>
+  <text x="393" y="323" text-anchor="middle" fill="#1f2328">2 points</text>
 
   <rect x="476" y="278" width="120" height="58" rx="8" fill="#fde3c8" stroke="#1f2328" stroke-width="2"/>
   <text x="536" y="301" text-anchor="middle" fill="#57606a">Gain 4</text>
-  <text x="536" y="323" text-anchor="middle" font-weight="600" fill="#1f2328">5 Punkte</text>
+  <text x="536" y="323" text-anchor="middle" font-weight="600" fill="#1f2328">5 points</text>
 
   <rect x="619" y="278" width="120" height="58" rx="8" fill="#eef0f3" stroke="#1f2328"/>
   <text x="679" y="301" text-anchor="middle" fill="#57606a">Gain 8</text>
-  <text x="679" y="323" text-anchor="middle" fill="#1f2328">10 Punkte</text>
+  <text x="679" y="323" text-anchor="middle" fill="#1f2328">10 points</text>
 
-  <text x="190" y="372" fill="#1f2328">Beispiel: max(4, 2) = 4, also 5 Rasterpunkte = 5 × base pro Rastung</text>
+  <text x="190" y="372" fill="#1f2328">Example: max(4, 2) = 4, so 5 grid points = 5 × base per detent</text>
 </svg>
